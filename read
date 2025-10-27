@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 Reading List with Ratings</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background-color: #f8f9fa;
+    margin: 0;
+    padding: 40px;
+    color: #333;
+  }
+  h1, h2 {
+    text-align: center;
+    color: #2c3e50;
+  }
+  h2 {
+    margin-top: 60px;
+    border-bottom: 2px solid #2c3e50;
+    display: inline-block;
+    padding-bottom: 5px;
+  }
+  .book-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 25px;
+    margin-top: 30px;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    align-items: start;
+  }
+  .book {
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: transform 0.2s ease;
+    text-align: center;
+    position: relative;
+  }
+  .book:hover {
+    transform: translateY(-5px);
+  }
+  .book img {
+    width: 100%;
+    height: 350px;
+    object-fit: cover;
+    display: block;
+  }
+  .book-details {
+    padding: 10px 12px;
+  }
+  .book-details h3 {
+    font-size: 1rem;
+    margin: 0 0 6px 0;
+  }
+  .book-details p {
+    font-size: 0.85rem;
+    color: #555;
+    margin: 0;
+  }
+  .book input[type="checkbox"] {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+  }
+  .read .book-details h3 {
+    text-decoration: line-through;
+    color: #888;
+  }
+
+  /* Rating Stars */
+  .rating {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 8px;
+  }
+  .star {
+    font-size: 20px;
+    color: #ccc;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .star.active {
+    color: #f1c40f;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>📚 Reading List</h1>
+
+<h2>To Read</h2>
+<div id="to-read" class="book-list"></div>
+
+<h2>Read</h2>
+<div id="read" class="book-list"></div>
+
+<script>
+const books = [
+  {id: 1, title: "The Deal", author: "Elle Kennedy", img: "https://m.media-amazon.com/images/I/916nkbW-ryL._AC_UF1000,1000_QL80_.jpg"},
+  {id: 2, title: "The Mistake", author: "Elle Kennedy", img: "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1557835772i/45756920.jpg"},
+  {id: 3, title: "The Score", author: "Elle Kennedy", img: "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1553565141i/44593125.jpg"},
+  {id: 4, title: "The Goal", author: "Elle Kennedy", img: "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1475180973i/32315591.jpg"}
+  // Add more books here...
+];
+
+function saveData() {
+  localStorage.setItem("readingListData", JSON.stringify(books));
+}
+
+function loadData() {
+  const saved = localStorage.getItem("readingListData");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    for (let i=0; i<books.length; i++) {
+      const found = parsed.find(b => b.id === books[i].id);
+      if (found) Object.assign(books[i], found);
+    }
+  }
+}
+
+function createBookCard(book) {
+  const div = document.createElement("div");
+  div.className = "book" + (book.read ? " read" : "");
+  div.innerHTML = `
+    <input type="checkbox" ${book.read ? "checked" : ""} />
+    <img src="${book.img}" alt="${book.title}">
+    <div class="book-details">
+      <h3>${book.title}</h3>
+      <p>${book.author}</p>
+      <div class="rating" data-id="${book.id}">
+        ${createStars(book.rating || 0)}
+      </div>
+    </div>
+  `;
+  div.querySelector("input").addEventListener("change", e => {
+    book.read = e.target.checked;
+    renderBooks();
+    saveData();
+  });
+  setupStars(div, book);
+  return div;
+}
+
+function createStars(rating) {
+  let stars = "";
+  for (let i=1; i<=5; i++) {
+    const full = rating >= i ? "active" : "";
+    stars += `<span class="star ${full}" data-value="${i}">★</span>`;
+  }
+  return stars;
+}
+
+function setupStars(div, book) {
+  div.querySelectorAll(".star").forEach(star => {
+    star.addEventListener("click", e => {
+      const value = parseFloat(e.target.dataset.value);
+      book.rating = value;
+      saveData();
+      renderBooks();
+    });
+  });
+}
+
+function renderBooks() {
+  const toRead = document.getElementById("to-read");
+  const read = document.getElementById("read");
+  toRead.innerHTML = "";
+  read.innerHTML = "";
+  books.forEach(book => {
+    const card = createBookCard(book);
+    if (book.read) read.appendChild(card);
+    else toRead.appendChild(card);
+  });
+}
+
+loadData();
+renderBooks();
+</script>
+</body>
+</html>
